@@ -389,3 +389,5 @@ input[readonly] { background: #f5f6fb; color: var(--muted); }
 .label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 
 .card .next-chip { display: block; width: fit-content; max-width: 100%; white-space: normal; line-height: 1.35; }
+
+.brand img { height: 42px; width: auto; display: block; mix-blend-mode: multiply; }

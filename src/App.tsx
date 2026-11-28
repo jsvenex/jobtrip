@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import Logo from './components/Logo';
 import BoardView from './components/BoardView';
 import ListView from './components/ListView';
 import JobModal from './components/JobModal';
@@ -108,7 +107,7 @@ export default function App() {
     <div className="app">
       <header className="topbar">
         <div className="brand">
-          <Logo /> JobTrip
+          <img src={`${import.meta.env.BASE_URL}logo.png`} alt="JobTrip" />
         </div>
         <nav className="nav" aria-label="Main">
           {NAV.map(([id, label]) => (
