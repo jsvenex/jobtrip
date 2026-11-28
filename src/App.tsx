@@ -6,6 +6,8 @@ import Insights from './components/Insights';
 import PayCalculator, { newScenario, type Scenario } from './components/PayCalculator';
 import { JOB_TYPES, PRIORITIES, STATUSES, STATUS_LABEL, type Job, type Status } from './types';
 import { IS_DEMO, useJobs } from './useJobs';
+import { useAuth } from './useAuth';
+import Account from './components/Account';
 
 type View = 'board' | 'list';
 type Page = 'apps' | 'insights' | 'pay';
@@ -28,7 +30,8 @@ const readView = (): View => {
 };
 
 export default function App() {
-  const { jobs, save, move, remove, reset } = useJobs();
+  const auth = useAuth();
+  const { jobs, save, move, remove, reset, sync } = useJobs(auth.user?.id ?? null);
   const [view, setView] = useState<View>(readView);
   const [query, setQuery] = useState('');
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
@@ -120,13 +123,16 @@ export default function App() {
         <div className="brand">
           <img src={`${import.meta.env.BASE_URL}logo.png`} alt="JobTrip" />
         </div>
-        <nav className="nav" aria-label="Main">
+        <div className="topbar-right">
+          <nav className="nav" aria-label="Main">
           {NAV.map(([id, label]) => (
             <button key={id} className={page === id ? 'active' : ''} aria-current={page === id ? 'page' : undefined} onClick={() => openPage(id)}>
               {label}
             </button>
           ))}
         </nav>
+          {auth.enabled && !IS_DEMO && <Account user={auth.user} sync={sync} onSignIn={auth.signIn} onSignOut={auth.signOut} />}
+        </div>
       </header>
 
       <main className="page">
@@ -229,7 +235,9 @@ export default function App() {
           </>
         )}
 
-        <footer className="page-foot">Your data is saved in this browser only.</footer>
+        <footer className="page-foot">
+          {auth.user && !IS_DEMO ? 'Your jobs are synced to your account.' : 'Your data is saved in this browser only.'}
+        </footer>
       </main>
 
       {modal && (

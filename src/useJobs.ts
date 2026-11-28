@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { HistoryEntry, Job, Status } from './types';
 import { SEED_JOBS } from './seed';
 import { todayISO } from './utils';
+import { supabase } from './supabase';
 
 /** Demo mode is opened with ?demo in the address. It uses its own copy of the sample data. */
 export const IS_DEMO = new URLSearchParams(window.location.search).has('demo');
@@ -34,16 +35,102 @@ const statusEntry = (status: Status, date = todayISO()): HistoryEntry => ({
   status,
 });
 
-export function useJobs() {
-  const [jobs, setJobs] = useState<Job[]>(load);
+export type SyncState = 'local' | 'loading' | 'synced' | 'saving' | 'error';
 
+/**
+ * Jobs live in this browser when signed out.
+ * When signed in they are stored in Supabase (one row per job) so every device sees the same list.
+ */
+export function useJobs(userId: string | null = null) {
+  const [jobs, setJobs] = useState<Job[]>(load);
+  const [sync, setSync] = useState<SyncState>('local');
+  const cloud = !!(supabase && userId && !IS_DEMO);
+  // What the database currently holds, as id → JSON, so only changed jobs are sent.
+  const remote = useRef<Map<string, string> | null>(null);
+  // The last list that belonged to the signed-in account, so signing out never copies it into this browser.
+  const cloudJobs = useRef<Job[] | null>(null);
+
+  // Signed out: keep the browser copy up to date.
   useEffect(() => {
+    if (cloud || jobs === cloudJobs.current) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(jobs));
     } catch {
       /* storage full / unavailable */
     }
-  }, [jobs]);
+  }, [jobs, cloud]);
+
+  const fetchCloud = useCallback(
+    async (firstLoad: boolean) => {
+      if (!supabase || !userId) return;
+      const { data, error } = await supabase.from('jobs').select('data').order('updated_at', { ascending: false });
+      if (error) {
+        console.error(error);
+        setSync('error');
+        return;
+      }
+      const rows = (data ?? []).map((r) => r.data as Job);
+      const local = load();
+      if (firstLoad && rows.length === 0 && local.length > 0) {
+        // First sign-in on an empty account: upload the jobs already saved in this browser.
+        remote.current = new Map();
+        setJobs(local);
+        return;
+      }
+      remote.current = new Map(rows.map((j) => [j.id, JSON.stringify(j)]));
+      cloudJobs.current = rows;
+      setJobs(rows);
+      setSync('synced');
+    },
+    [userId],
+  );
+
+  // Load from the cloud on sign-in; go back to the browser copy on sign-out.
+  useEffect(() => {
+    remote.current = null;
+    if (!cloud) {
+      setSync('local');
+      setJobs(load());
+      return;
+    }
+    setSync('loading');
+    fetchCloud(true);
+    // Pick up changes made on another device when you come back to this tab.
+    const onVisible = () => document.visibilityState === 'visible' && remote.current && fetchCloud(false);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [cloud, fetchCloud]);
+
+  // Push local edits to the cloud.
+  useEffect(() => {
+    if (cloud) cloudJobs.current = jobs;
+    const before = remote.current;
+    if (!cloud || !supabase || !userId || !before) return;
+    const now = new Map(jobs.map((j) => [j.id, JSON.stringify(j)]));
+    const changed = jobs.filter((j) => before.get(j.id) !== now.get(j.id));
+    const removed = [...before.keys()].filter((id) => !now.has(id));
+    if (changed.length === 0 && removed.length === 0) return;
+    remote.current = now;
+    setSync('saving');
+    (async () => {
+      const db = supabase!;
+      const results = await Promise.all([
+        changed.length
+          ? db.from('jobs').upsert(
+              changed.map((j) => ({ user_id: userId, id: j.id, data: j, updated_at: new Date().toISOString() })),
+              { onConflict: 'user_id,id' },
+            )
+          : null,
+        removed.length ? db.from('jobs').delete().in('id', removed) : null,
+      ]);
+      const failed = results.find((r) => r?.error);
+      if (failed?.error) {
+        console.error(failed.error);
+        remote.current = before; // retry on the next change
+        setSync('error');
+      } else setSync('synced');
+    })();
+  }, [jobs, cloud, userId]);
 
   const save = useCallback((draft: JobDraft) => {
     setJobs((prev) => {
@@ -77,5 +164,5 @@ export function useJobs() {
   const remove = useCallback((id: string) => setJobs((prev) => prev.filter((j) => j.id !== id)), []);
   const reset = useCallback(() => setJobs(SEED_JOBS), []);
 
-  return { jobs, save, move, remove, reset };
+  return { jobs, save, move, remove, reset, sync };
 }

@@ -398,3 +398,19 @@ input[readonly] { background: #f5f6fb; color: var(--muted); }
 .demo-bar .link { font-weight: 600; }
 .empty-state p { margin: 0 0 6px; }
 .empty-state .btn { margin-top: 10px; }
+
+/* ---------- account / sync ---------- */
+.topbar-right { display: flex; align-items: center; gap: 12px; }
+.account { position: relative; }
+.account-btn { position: relative; border: 0; background: transparent; padding: 0; cursor: pointer; }
+.account-avatar { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, var(--blue), #7c5cf0); color: #fff; font-weight: 700; font-size: 14px; }
+.sync-dot { position: absolute; right: -1px; bottom: -1px; width: 11px; height: 11px; border-radius: 50%; border: 2px solid #fff; background: #22c55e; }
+.sync-loading .sync-dot, .sync-saving .sync-dot { background: #f59e0b; }
+.sync-error .sync-dot { background: #ef4444; }
+.account-panel { position: absolute; right: 0; top: calc(100% + 8px); width: 280px; z-index: 20; padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 12px 32px rgb(15 23 42 / 14%); display: grid; gap: 10px; }
+.account-panel form { display: grid; gap: 10px; }
+.account-panel p { margin: 0; font-size: 13px; }
+.account-panel input { width: 100%; }
+.account-email { font-weight: 600; word-break: break-all; }
+.account-sync { color: var(--muted); }
+.account-sync.sync-error, .account-error { color: #dc2626; }
