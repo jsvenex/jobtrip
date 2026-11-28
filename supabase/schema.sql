@@ -8,6 +8,9 @@ create table if not exists public.jobs (
   primary key (user_id, id)
 );
 
+-- Let signed-in users reach the table through the API (the policy below still limits them to their own rows).
+grant select, insert, update, delete on public.jobs to authenticated;
+
 -- Row Level Security: each signed-in user can only read and change their own jobs.
 alter table public.jobs enable row level security;
 
