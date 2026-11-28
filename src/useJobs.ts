@@ -7,6 +7,12 @@ import { todayISO } from './utils';
 export const IS_DEMO = new URLSearchParams(window.location.search).has('demo');
 const STORAGE_KEY = IS_DEMO ? 'jobtrip:demo' : 'jobtrip:jobs';
 
+try {
+  localStorage.removeItem('jobtrip:jobs:v1'); // old storage that only held the sample data
+} catch {
+  /* ignore */
+}
+
 function load(): Job[] {
   // The demo always opens with fresh sample data.
   if (IS_DEMO) return SEED_JOBS;

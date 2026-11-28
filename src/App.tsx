@@ -111,7 +111,7 @@ export default function App() {
     <div className="app">
       {IS_DEMO && (
         <div className="demo-bar">
-          <span><strong>Demo mode</strong> · sample data, separate from your own list</span>
+          <span><strong>Demo mode</strong></span>
           <button className="link" onClick={() => confirm('Restore the original sample data?') && reset()}>Reset demo</button>
           <button className="link" onClick={exitDemo}>Exit demo</button>
         </div>
