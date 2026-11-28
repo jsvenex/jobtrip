@@ -391,3 +391,10 @@ input[readonly] { background: #f5f6fb; color: var(--muted); }
 .card .next-chip { display: block; width: fit-content; max-width: 100%; white-space: normal; line-height: 1.35; }
 
 .brand img { height: 42px; width: auto; display: block; }
+
+/* ---------- demo mode + empty start ---------- */
+.demo-bar { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 8px 20px; font-size: 13px; background: #fff7e0; border-bottom: 1px solid #f3dc9c; color: #6b4e00; }
+.demo-bar span { margin-right: auto; }
+.demo-bar .link { font-weight: 600; }
+.empty-state p { margin: 0 0 6px; }
+.empty-state .btn { margin-top: 10px; }

@@ -5,7 +5,7 @@ import JobModal from './components/JobModal';
 import Insights from './components/Insights';
 import PayCalculator, { newScenario, type Scenario } from './components/PayCalculator';
 import { JOB_TYPES, PRIORITIES, STATUSES, STATUS_LABEL, type Job, type Status } from './types';
-import { useJobs } from './useJobs';
+import { IS_DEMO, useJobs } from './useJobs';
 
 type View = 'board' | 'list';
 type Page = 'apps' | 'insights' | 'pay';
@@ -103,8 +103,19 @@ export default function App() {
     if (confirm(`Delete ${j.role} at ${j.company}?`)) remove(j.id);
   };
 
+  const exitDemo = () => {
+    window.location.href = window.location.pathname;
+  };
+
   return (
     <div className="app">
+      {IS_DEMO && (
+        <div className="demo-bar">
+          <span><strong>Demo mode</strong> · sample data, separate from your own list</span>
+          <button className="link" onClick={() => confirm('Restore the original sample data?') && reset()}>Reset demo</button>
+          <button className="link" onClick={exitDemo}>Exit demo</button>
+        </div>
+      )}
       <header className="topbar">
         <div className="brand">
           <img src={`${import.meta.env.BASE_URL}logo.png`} alt="JobTrip" />
@@ -205,18 +216,20 @@ export default function App() {
             onCreate={(status) => setModal({ job: null, status })}
           />
         ) : (
+          jobs.length === 0 ? (
+          <div className="empty-state">
+            <p><strong>No applications yet</strong></p>
+            <p>Add the first job you're applying for to start tracking it.</p>
+            <button className="btn primary" onClick={() => setModal({ job: null, status: 'applied' })}>+ Add job</button>
+          </div>
+        ) : (
           <ListView jobs={filtered} onMove={move} onOpen={(job) => setModal({ job, status: job.status })} onDelete={confirmDelete} />
-        )}
+        ))}
 
           </>
         )}
 
-        <footer className="page-foot">
-          Data is saved in your browser only.{' '}
-          <button className="link" onClick={() => confirm('Replace everything with sample data?') && reset()}>
-            Reset sample data
-          </button>
-        </footer>
+        <footer className="page-foot">Your data is saved in this browser only.</footer>
       </main>
 
       {modal && (

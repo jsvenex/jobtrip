@@ -3,16 +3,20 @@ import type { HistoryEntry, Job, Status } from './types';
 import { SEED_JOBS } from './seed';
 import { todayISO } from './utils';
 
-const STORAGE_KEY = 'jobtrip:jobs:v1';
+/** Demo mode is opened with ?demo in the address. It uses its own copy of the sample data. */
+export const IS_DEMO = new URLSearchParams(window.location.search).has('demo');
+const STORAGE_KEY = IS_DEMO ? 'jobtrip:demo' : 'jobtrip:jobs';
 
 function load(): Job[] {
+  // The demo always opens with fresh sample data.
+  if (IS_DEMO) return SEED_JOBS;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) return JSON.parse(raw) as Job[];
   } catch {
     /* ignore corrupt storage */
   }
-  return SEED_JOBS;
+  return [];
 }
 
 export type JobDraft = Omit<Job, 'id'> & { id?: string };
